@@ -27,6 +27,7 @@ class Connect : public FrisquetDevice {
         void updateZ1Fix(uint8_t associationSatellite, uint8_t associationSonde);
         void pollZ1Fix(bool commandeSatellite);
         void startZ1Fix(bool commandeSatellite);
+        void yieldZ1Fix() { abandonZ1Fix("abandonné, action radio du portail"); }
 
         using MODE_ECS = Chaudiere::MODE_ECS;
 

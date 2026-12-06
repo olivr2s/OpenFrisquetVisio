@@ -291,6 +291,8 @@ int main() {
     assert(boot.boiler.statusKnown && boot.boiler.boilerStatus == 0x29);
     assert(boot._connect._boilerFirmware.directPower() &&
            boot._connect._boilerFirmware.build == 11);
+    tick(boot, start + 50);
+    assert(boot._connect._z1FixStatus == Connect::Z1FixStatus::FirmwareOther);
     assert(boot._zone1.ambient == 21.5f && boot._zone1.setpoint == 20.5f &&
            boot._zone2.ambient == -999);
     assert(boot.boiler.outdoor == -999 && boot.boiler.heat == 456 && boot.boiler.consEcs == 123);

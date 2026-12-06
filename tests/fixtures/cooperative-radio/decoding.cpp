@@ -28,6 +28,8 @@ void put(std::vector<byte> &data, size_t at, uint16_t value) {
 
 int main() {
     Model m;
+    m.connect.updateZ1Fix(55, 55);
+    assert(m.connect._z1FixStatus == Connect::Z1FixStatus::Board);
     assert(!m.boiler.statusKnown);
     assert(!m.connect.applyBoilerStatus(nullptr, 9));
     auto status = response(9);

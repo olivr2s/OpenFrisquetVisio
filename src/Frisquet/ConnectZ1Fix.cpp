@@ -79,7 +79,8 @@ void Connect::reportZ1FixAge(Z1Fix::Sample& sample, const char* name) {
     const uint32_t uptime = millis();
     if (!sample.stale(uptime, _z1FixEnabledMs)) return;
     const auto age = (uptime - (sample.lastSlot ? sample.updatedMs : _z1FixEnabledMs)) / 60000UL;
-    info("[Z1FIX] %s : aucune mesure Z1FIX récente depuis %lu min ; dernière valeur conservée.", name, age);
+    info("[Z1FIX] %s : aucune mesure Z1FIX récente depuis %lu min (%s).", name, age,
+         sample.lastSlot ? "dernière mesure Z1FIX conservée" : "source officielle en attente du premier relevé Z1FIX");
 }
 
 bool Connect::z1FixCommandePrioritaire(bool commandeSatellite) {

@@ -145,6 +145,11 @@ bool supportsLnaBypass() {
 struct Device {
     FrisquetRadio &radio;
     unsigned calls = 0;
+    bool optionalRead = false;
+    void yieldZ1Fix() {
+        if (optionalRead) radio.yieldRead(0x7E);
+        optionalRead = false;
+    }
     bool associer(NetworkID &network, byte &association) {
         assert(!radio.busy());
         ++calls;
@@ -342,5 +347,13 @@ int main(int argc, char **argv) {
         assert(!ordinary.requireRadioAvailable());
         assert(ordinary._srv.status == 503 && ordinary._frisquetManager.r.ownsObservation(8));
     }
+    Portal optional;
+    auto& optionalRadio = optional._frisquetManager.r;
+    FrisquetRadio::RadioTrameHeader request;
+    assert(optionalRadio.beginRead(0x7E, request, 0x79E2, 1, 1));
+    optional._frisquetManager.device.optionalRead = true;
+    const auto generation = optionalRadio.operationGeneration();
+    assert(optional.requireRadioAvailable());
+    assert(!optionalRadio.busy() && optionalRadio.operationGeneration() == generation);
     puts("OK : validation HTTP, préemption des observations et protection OTA/redémarrage");
 }
