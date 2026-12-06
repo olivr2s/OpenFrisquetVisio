@@ -1,35 +1,57 @@
 #pragma once
 #include <string>
+#include <cstdarg>
 using String = std::string;
+#define TEST_CONNECT_LOGS
 #include "radio-fixture.h"
+#undef TEST_CONNECT_LOGS
+
+std::vector<std::string> infos;
+void info(const char* format, ...) {
+    char buffer[256];
+    va_list args;
+    va_start(args, format);
+    std::vsnprintf(buffer, sizeof(buffer), format, args);
+    va_end(args);
+    infos.emplace_back(buffer);
+}
 
 #define ID_CONNECT 0x7e
 #include "Frisquet/BoilerIdentity.h"
+#include "Frisquet/Z1Fix.h"
 #define ID_ZONE_1 8
 #define ID_ZONE_2 9
 #define ID_ZONE_3 10
 void error(const char *, ...) {
 }
+void debug(const char *, ...) {}
 uint32_t seconds = 0;
 constexpr int timeNotSet = 0;
+bool timeKnown = true;
 int timeStatus() {
-    return 1;
+    return timeKnown ? 1 : timeNotSet;
 }
 uint32_t now() {
     return seconds;
 }
 struct Config {
     bool enabled = true, passive = false;
+    bool boilerKnown = true, virtualZ1 = true, outdoor = true;
+    NetworkID network{{1, 2, 3, 4}};
     byte boiler = 0x80;
     byte boilerId() const { return boiler; }
+    bool boilerIdKnown() const { return boilerKnown; }
+    NetworkID getNetworkID() const { return network; }
+    bool developerMode() const { return true; }
     uint16_t boilerMemoryOffset() const { return BoilerIdentity::memoryOffset(boiler); }
     bool useConnect() { return enabled; }
     bool useConnectPassive() { return passive; }
     bool useZone1() { return true; }
     bool useZone2() { return true; }
     bool useZone3() { return true; }
-    bool useSondeExterieure() { return true; }
+    bool useSondeExterieure() { return outdoor; }
     bool useSatelliteZ1() { return true; }
+    bool useSatelliteVirtualZ1() { return virtualZ1; }
     bool useSatelliteZ2() { return true; }
     bool useSatelliteZ3() { return true; }
 };
@@ -53,7 +75,8 @@ struct Zone {
     unsigned publishes = 0, calls = 0;
     float ambient = -999, setpoint = -999, departure = -999, target = -999;
     uint32_t changed = 0, sent = 0;
-    bool enAttente() const {return false;}
+    bool pending = false;
+    bool enAttente() const { return pending; }
     uint32_t getLastChange() { return changed; }
     uint32_t getLastEnvoi() { return sent; }
     SOURCE getSource() { return source; }

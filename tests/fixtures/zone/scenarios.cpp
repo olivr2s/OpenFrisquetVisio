@@ -426,6 +426,27 @@ void verifierDerogationApresRedemarrage() {
     assert(restauree.appliquerPreset("Auto") && !restauree.appliquerPreset("Dérogation Confort"));
 }
 
+void verifierAmbianceMQTTSatelliteVirtuel() {
+    Banc banc;
+    banc.mqtt.begin(MqttManager::Options{});
+    initialiser(banc.z1, Zone::SATELLITE_VIRTUEL);
+    Satellite satellite(banc.radio, banc.config, banc.mqtt, banc.z1, banc.chaudiere);
+    satellite.begin(true);
+    satellite.setIdAssociation(0x55);
+    const uint32_t lastChange = banc.z1.getLastChange();
+    char topic[] = "frisquet/z1/temperatureAmbiante/set";
+    for (byte dixieme : {'1', '2', '3', '4'}) {
+        tempsMs += 1000;
+        byte payload[] = {'2', '0', '.', dixieme};
+        receptionMqtt(topic, payload, sizeof(payload));
+        assert(banc.z1.getTemperatureAmbiante() == 20.0f + (dixieme - '0') / 10.0f);
+        assert(banc.z1.getLastChange() == lastChange && !satellite.commandeDirecteEnAttente());
+        assert(emissions.empty());
+    }
+    assert(banc.z1.appliquerPreset("Confort"));
+    assert(satellite.commandeDirecteEnAttente());
+}
+
 Trame statut(byte zone = ID_ZONE_1) {
     // Statut A029 du 20 novembre. L’adresse d’écriture dépend de la zone.
     return {0x80,zone,0x12,0x14,0x01,0x17,0xA0,0x29,0x00,0x15,0xA0,
@@ -1051,6 +1072,7 @@ int main(int argc, char** argv) {
     verifierOptions();
     verifierModesLocaux();
     verifierDerogationApresRedemarrage();
+    verifierAmbianceMQTTSatelliteVirtuel();
     verifierAccuses();
     verifierModeInconnuAccuse();
     verifierPartageRadio();

@@ -46,6 +46,7 @@ def write_radio_fixture(directory, full_types=False):
         "void FrisquetRadio::finishRead(",
         "void FrisquetRadio::retryRead(",
         "int16_t FrisquetRadio::takeRead(",
+        "void FrisquetRadio::yieldRead(",
         "void FrisquetRadio::cancelRead(",
         "void FrisquetRadio::cancelOperations(",
         "void FrisquetRadio::purgeBufferedPackets(",

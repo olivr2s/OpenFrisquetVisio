@@ -12,6 +12,7 @@ tools/*
 !tools/web_assets.py
 !tools/version.py
 !tools/changelog.py
+!tools/check_z1fix_ota.py
 tests/*
 !tests/test_radio_crc.py
 !tests/radio_crc_test.cpp
@@ -85,3 +86,4 @@ tests/fixtures/*
 
 !tests/test_open_meteo.py
 !tests/open-meteo.test.mjs
+!tests/test_z1fix_ota.py

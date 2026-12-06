@@ -1,0 +1,103 @@
+name: Z1FIX · Heltec V3
+
+on:
+  pull_request:
+    branches: [z1fix]
+  push:
+    branches: [z1fix]
+    tags: ['*-Z1FIX.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: z1fix-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  validate:
+    if: github.repository == 'olivr2s/OpenFrisquetVisio'
+    name: Tests et compilation Heltec V3
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Vérifier la version et la provenance du tag
+        run: |
+          version=$(python3 - <<'PY'
+          import configparser
+          config = configparser.ConfigParser()
+          config.read("platformio.ini")
+          print(config["env:heltec_wifi_lora_32_V3"]["custom_ofv_firmware_version"])
+          PY
+          )
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "$version"
+            git fetch --no-tags origin refs/heads/z1fix:refs/remotes/origin/z1fix
+            git merge-base --is-ancestor HEAD refs/remotes/origin/z1fix
+          fi
+          echo "OPENFRISQUETVISIO_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Préparer les dépendances Heltec V3
+        run: |
+          pip install platformio==6.2.0
+          pio pkg install -e heltec_wifi_lora_32_V3
+      - name: Tests Node
+        run: node --test tests/*.test.mjs
+      - name: Tests Python
+        run: for test in tests/test_*.py; do python3 "$test" || exit 1; done
+      - name: Compiler et vérifier l'application OTA
+        run: |
+          pio run -e heltec_wifi_lora_32_V3
+          python3 tools/check_z1fix_ota.py --version "$OPENFRISQUETVISIO_VERSION" --output firmware
+      - name: Conserver le binaire validé
+        uses: actions/upload-artifact@v7
+        with:
+          name: z1fix-heltec-v3
+          path: |
+            firmware/firmware-heltec_wifi_lora_32_V3.bin
+            firmware/SHA256SUMS
+          if-no-files-found: error
+
+  prerelease:
+    name: Prépublication OTA Heltec V3
+    needs: validate
+    if: github.repository == 'olivr2s/OpenFrisquetVisio' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: z1fix-heltec-v3
+          path: firmware
+      - name: Vérifier le binaire téléchargé
+        working-directory: firmware
+        run: sha256sum --check SHA256SUMS
+      - name: Publier la préversion du tag validé
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          notes="$RUNNER_TEMP/z1fix-release.md"
+          cat CHANGELOG-Z1FIX.md > "$notes"
+          printf '\nCommit %s\n\nExécution CI %s/%s/actions/runs/%s\n' \
+            "$(git rev-parse HEAD)" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$notes"
+          if state=$(gh release view "$tag" --json isDraft --jq '.isDraft'); then
+            if [[ "$state" != true ]]; then
+              echo "La préversion a déjà été publiée."
+              exit 0
+            fi
+            gh release upload "$tag" firmware/firmware-heltec_wifi_lora_32_V3.bin firmware/SHA256SUMS --clobber
+          else
+            gh release create "$tag" firmware/firmware-heltec_wifi_lora_32_V3.bin firmware/SHA256SUMS \
+              --verify-tag --title "$tag" --notes-file "$notes" --draft --prerelease --latest=false
+          fi
+          gh release edit "$tag" --draft=false --prerelease --latest=false

@@ -18,12 +18,18 @@ uint32_t millis() {
     return clockMs;
 }
 void delay(uint32_t);
-void info(const char *, ...) {
-}
+#ifdef TEST_CONNECT_LOGS
+void info(const char *, ...);
+#else
+void info(const char *, ...) {}
+#endif
 void logRadio(bool, const byte *, size_t, float = 0) {
 }
 struct NetworkID {
     byte bytes[4];
+    bool isBroadcast() const {
+        return bytes[0] == 255 && bytes[1] == 255 && bytes[2] == 255 && bytes[3] == 255;
+    }
 };
 struct Radio {
     struct Packet {

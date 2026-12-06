@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, develop]
   pull_request:
+    branches-ignore: [z1fix, 'dev/z1fix-*']
 
 # GitHub donne au workflow un token d’accès au repo qui,
 # selon les réglages du repo, peut modifier le code.

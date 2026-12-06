@@ -7,6 +7,7 @@
 #include "Chaudiere.h"
 #include "RadioSchedule.h"
 #include "BoilerFirmware.h"
+#include "Z1Fix.h"
 
 class Connect : public FrisquetDevice {
     
@@ -23,6 +24,10 @@ class Connect : public FrisquetDevice {
         void begin();
         void loop();
         void pollReads();
+        void updateZ1Fix(uint8_t associationSatellite, uint8_t associationSonde);
+        void pollZ1Fix(bool commandeSatellite);
+        void startZ1Fix(bool commandeSatellite);
+        void yieldZ1Fix() { abandonZ1Fix("abandonné, action radio du portail"); }
 
         using MODE_ECS = Chaudiere::MODE_ECS;
 
@@ -90,6 +95,38 @@ class Connect : public FrisquetDevice {
 
         bool setVersionFirmware(const byte* response, size_t length);
         BoilerFirmware _boilerFirmware;
+
+        struct Z1FixContext {
+            NetworkID network;
+            uint8_t boiler = 0, connect = 0xFF;
+            bool operator==(const Z1FixContext& other) const {
+                return boiler == other.boiler && connect == other.connect
+                    && memcmp(network.bytes, other.network.bytes, sizeof(network.bytes)) == 0;
+            }
+        };
+        Z1FixContext z1FixContext();
+        bool rememberZ1FixFirmware(const byte* response);
+        enum class Z1FixStatus : uint8_t { Initial, Board, ConnectMode, ConnectPairing, Boiler,
+                                         Accessories, FirmwareUnknown, FirmwareOther, Active };
+        Z1FixStatus z1FixStatus(bool accessoriesPaired);
+        bool z1FixCommandePrioritaire(bool commandeSatellite);
+        void abandonZ1Fix(const char* reason);
+        void diagnoseZ1Fix(uint16_t address, uint32_t slot, const temperature16* value, const char* reason);
+        bool applyZ1FixDeparture(uint16_t address, uint32_t slot, const temperature16& value);
+        void reportZ1FixAge();
+        void updateZ1FixClock();
+        Z1FixStatus _z1FixStatus = Z1FixStatus::Initial;
+        Z1FixContext _z1FixContext, _z1FixFirmwareContext;
+        BoilerFirmware _z1FixFirmware;
+        uint32_t _z1FixFirmwareCheckedMs = 0, _z1FixLastClock = 0;
+        uint8_t _z1FixSatellite = 0xFF, _z1FixSonde = 0xFF;
+        uint32_t _z1FixEnabledMs = 0;
+        Z1Fix::Sample _z1FixDeparture;
+        uint32_t _z1FixDepartureAttempt = 0;
+        uint16_t _z1FixReadAddress = 0;
+        uint32_t _z1FixReadSlot = 0, _z1FixGeneration = 0;
+        uint32_t _readZ1FixSlot = 0;
+        bool _readZ1FixLate = false;
 
         void setPression(float pression);
         float getPression();

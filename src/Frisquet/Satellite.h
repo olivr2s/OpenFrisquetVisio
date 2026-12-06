@@ -46,6 +46,7 @@ class Satellite : public FrisquetDevice {
         void saveConfig();
 
         void loop();
+        bool commandeDirecteEnAttente();
         void begin(bool modeVirtuel = false);
         void publishMqtt();
 

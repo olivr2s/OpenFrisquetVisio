@@ -1426,6 +1426,7 @@ void Portal::handleSendRadio() {
 }
 
 bool Portal::requireRadioAvailable(bool cancelPending) {
+  _frisquetManager.connect().yieldZ1Fix();
   // L'association peut interrompre une observation, jamais une mise à jour ou
   // un redémarrage. Appeler après validation de la demande d'association.
   if (cancelPending && !_frisquetManager.radio().suspended())

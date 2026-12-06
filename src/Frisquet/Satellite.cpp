@@ -53,6 +53,12 @@ void Satellite::begin(bool modeVirtuel) {
 
 }
 
+bool Satellite::commandeDirecteEnAttente() {
+    const uint32_t changement = _zone.getLastChange();
+    return _modeVirtuel && estAssocie()
+        && changement > _zone.getLastEnvoi() && changement != _lastDirectChange;
+}
+
 void Satellite::loop() {
     
     bool& firstLoop = _initialReadPending;
