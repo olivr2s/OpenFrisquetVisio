@@ -17,7 +17,7 @@ def run_connect_fixture(directory, scenario, extra_methods=(), services=False):
     signatures = (
         "bool Connect::setVersionFirmware(",
         "Connect::Z1FixContext Connect::z1FixContext(",
-        "void Connect::rememberZ1FixFirmware(",
+        "bool Connect::rememberZ1FixFirmware(",
         "Connect::Z1FixStatus Connect::z1FixStatus(",
         "void Connect::updateZ1Fix(",
         "bool Connect::z1FixCommandePrioritaire(",

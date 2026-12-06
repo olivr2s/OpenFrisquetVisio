@@ -8,13 +8,16 @@ Connect::Z1FixContext Connect::z1FixContext() {
     return context;
 }
 
-void Connect::rememberZ1FixFirmware(const byte* response) {
+bool Connect::rememberZ1FixFirmware(const byte* response) {
     FrisquetRadio::RadioTrameHeader header;
     memcpy(&header, response, sizeof(header));
-    if (header.idAssociation != getIdAssociation()) return;
+    BoilerFirmware version;
+    if (header.idAssociation != getIdAssociation()
+        || !version.decode(response + sizeof(header) + 1, 4)) return false;
     _z1FixFirmwareContext = z1FixContext();
-    _z1FixFirmware = _boilerFirmware;
+    _z1FixFirmware = version;
     _z1FixVersionRefresh = false;
+    return true;
 }
 
 Connect::Z1FixStatus Connect::z1FixStatus(bool accessoriesPaired) {
@@ -156,7 +159,8 @@ void Connect::pollZ1Fix(bool commandeSatellite) {
         return;
     }
     if (address == Z1Fix::firmwareAddress) {
-        if (setVersionFirmware(data, length)) rememberZ1FixFirmware(data);
+        if (!rememberZ1FixFirmware(data))
+            diagnoseZ1Fix(address, _z1FixReadSlot, nullptr, "rejeté, version BCD invalide");
         return;
     }
     const temperature16 value(data[prefix], data[prefix + 1]);

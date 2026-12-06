@@ -105,7 +105,7 @@ class Connect : public FrisquetDevice {
             }
         };
         Z1FixContext z1FixContext();
-        void rememberZ1FixFirmware(const byte* response);
+        bool rememberZ1FixFirmware(const byte* response);
         enum class Z1FixStatus : uint8_t { Initial, Board, ConnectMode, ConnectPairing, Boiler,
                                          Accessories, FirmwareUnknown, FirmwareOther, Active };
         Z1FixStatus z1FixStatus(bool accessoriesPaired);

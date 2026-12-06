@@ -210,6 +210,14 @@ void verifyDepartureZ1Fix() {
     tick(m, 1437010);
     assert(c._z1FixStatus == Status::FirmwareUnknown && !c._z1FixDeparture.lastSlot);
     assert(c._z1FixVersionRefresh);
+    seconds = 1590;
+    tick(m, 1590000);
+    tick(m, 1590030);
+    assert(address(m._radio) == 0x7541);
+    answer(m, 1590040); // la fixture retourne 19.02.0011
+    tick(m, 1590050);
+    assert(c._z1FixStatus == Status::FirmwareOther);
+    assert(c._boilerFirmware.build == 109); // la revérification Z1FIX ne change pas le traitement officiel
 }
 
 void verifyCdcZ1Fix() {
