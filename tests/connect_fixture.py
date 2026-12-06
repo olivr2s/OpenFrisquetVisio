@@ -23,6 +23,8 @@ def run_connect_fixture(directory, scenario, extra_methods=(), services=False):
         "bool Connect::z1FixCommandePrioritaire(",
         "void Connect::diagnoseZ1Fix(",
         "bool Connect::applyZ1FixDeparture(",
+        "void Connect::applyZ1FixCdc(",
+        "void Connect::reportZ1FixAge(",
         "void Connect::abandonZ1Fix(",
         "void Connect::pollZ1Fix(",
         "void Connect::startZ1Fix(",

@@ -211,6 +211,55 @@ void verifyDepartureZ1Fix() {
     assert(c._z1FixStatus == Status::FirmwareUnknown && !c._z1FixDeparture.lastSlot);
     assert(c._z1FixVersionRefresh);
 }
+
+void verifyCdcZ1Fix() {
+    FrisquetManager m;
+    auto& c = m._connect;
+    R::receivedFlag = false;
+    seconds = 0;
+    clockMs = 0;
+    c._initialReadPending = false;
+    const byte version[] = {0x7E, 0x80, 55, 1, 0x81, 3, 4, 0x19, 0x02, 0x01, 0x09};
+    assert(c.setVersionFirmware(version, sizeof(version)));
+    c.rememberZ1FixFirmware(version);
+    c.updateZ1Fix(55, 55);
+    assert(c._z1FixStatus == Connect::Z1FixStatus::Active);
+
+    std::vector<byte> information(63);
+    information[6] = 56;
+    put(information, 29, 600);
+    assert(c.applyInformation(information.data(), information.size()) && m.boiler.cdc == 60.0f);
+
+    seconds = 390;
+    tick(m, 390000);
+    tick(m, 390030);
+    assert(address(m._radio) == 0xA05E && m._radio.sent.back()[9] == 1);
+    auto direct = reply(m._radio);
+    put(direct.data, 7, 722);
+    m._radio.packets.push_back(direct);
+    tick(m, 390040);
+    assert(m.boiler.cdc == 72.2f && c._z1FixCdc.lastSlot == 360);
+    assert(c.applyInformation(information.data(), information.size()) && m.boiler.cdc == 72.2f);
+
+    // Horloge avancée ensuite et mesure directe non reçue, sans reprise par le bloc.
+    seconds = 990;
+    tick(m, 990000);
+    tick(m, 990030);
+    assert(address(m._radio) == 0xA05E);
+    tick(m, 990438);
+    assert(!m._radio.busy() && m.boiler.cdc == 72.2f);
+    seconds = 1316;
+    tick(m, 1316000);
+    assert(c._z1FixCdc.warned && m.boiler.cdc == 72.2f);
+    assert(c.applyInformation(information.data(), information.size()) && m.boiler.cdc == 72.2f);
+
+    m._cfg.passive = true;
+    c.updateZ1Fix(55, 55);
+    assert(c._z1FixStatus == Connect::Z1FixStatus::ConnectMode);
+    c.startZ1Fix(false);
+    assert(!m._radio.busy());
+}
+
 int main() {
     FrisquetRadio::receivedFlag = false;
     clockMs = 0;
@@ -704,6 +753,7 @@ int main() {
         assert(packet._radio.busy());
     }
     verifyDepartureZ1Fix();
+    verifyCdcZ1Fix();
     puts("OK : démarrage et planification Connect, progression des services pendant les attentes, "
          "limites des tentatives, annulation, consigne ECS, bornes et absence de rattrapage");
 }

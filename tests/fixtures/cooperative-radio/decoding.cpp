@@ -5,6 +5,7 @@
 #include "connect-methods.inc"
 
 void delay(uint32_t) { assert(false && "le décodage ne doit pas attendre"); }
+void Connect::publishMqtt() { ++_chaudiere.publishes; }
 
 struct Model {
     FrisquetRadio radio;

@@ -12,6 +12,8 @@ constexpr uint32_t startDeadline = lastSecond - 2;
 constexpr uint32_t staleAfterMs = 15 * 60 * 1000UL;
 constexpr uint16_t departureFirst = 0x79E2;
 constexpr uint16_t departureSecond = 0x79FE;
+constexpr uint16_t cdcDirect = 0xA05E;
+constexpr uint16_t cdcBlock = 0x79FD;
 constexpr uint16_t firmwareAddress = 0x7541;
 
 inline uint32_t slot(uint32_t seconds) {
