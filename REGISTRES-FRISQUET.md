@@ -43,6 +43,8 @@ Les relevés intermédiaires sont stables jusqu'au changement suivant. Le cycle 
 
 ## CDC direct
 
+Ces relevés sont historiques. Les deux premières lectures supplémentaires de `0xA05E` par le Connect sous Z1FIX.1 ont échoué lors du premier essai. Le correctif CDC a été abandonné volontairement dans Z1FIX.2, car cette mesure ne sert pas aux régulations Home Assistant et Smart Heating Frisquet de l'installation. Le CDC reprend le traitement officiel.
+
 | Heure | A05E brut | °C |
 |---|---|---:|
 | 08:26 | 02A4 | 67,6 |

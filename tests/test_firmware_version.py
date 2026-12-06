@@ -54,14 +54,14 @@ with tempfile.TemporaryDirectory(prefix='ofv-version-') as directory:
         else:
             raise AssertionError(f'Invalid version accepted: {invalid!r}')
         assert (header.read_text(), readme.read_text()) == before
-    variant = '26.12.02.2007-Z1FIX.1'
+    variant = '26.12.02.2007-Z1FIX.2'
     assert run_version(root, None, variant) == variant
     assert run_version(root, variant, variant) == variant
     assert f'#define OPENFRISQUETVISIO_VERSION "{variant}"' in header.read_text()
     assert readme.read_text() == f'Firmware\n**Version :** {variant}\n'
     for override, configured in (
         ('26.12.02.2007', variant),
-        ('26.12.02.2007-Z1FIX.2', variant),
+        ('26.12.02.2007-Z1FIX.1', variant),
         (None, '26.12.02.2007-Z1FIX.0'),
         (None, '26.12.02-Z1FIX.1'),
         (variant, None),

@@ -1,5 +1,10 @@
 # Historique Z1FIX
 
+## 26.12.02.2007-Z1FIX.2 — expérimentale
+
+- Retrait des lectures directes du CDC par le Connect, de leur état de fraîcheur et de leurs diagnostics. Le CDC reprend le traitement officiel.
+- Le périmètre de la variante se limite au départ Z1. Les premiers essais de Z1FIX.1 ont confirmé des relevés valides à partir de la seconde 30 et le rejet d'une valeur plus ancienne du bloc officiel.
+
 ## 26.12.02.2007-Z1FIX.1 — expérimentale
 
 - Création de la branche de variante depuis le tag officiel 26.12.02.2007.

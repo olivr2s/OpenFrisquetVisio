@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from web_assets import firmware_version, generate  # noqa: E402
 
-VERSION = "26.12.02.2007-Z1FIX.1"
+VERSION = "26.12.02.2007-Z1FIX.2"
 HEADER = "src/generated/WebAssets.h"
 
 # Compressed assets the portal serves, by symbol in the generated header.

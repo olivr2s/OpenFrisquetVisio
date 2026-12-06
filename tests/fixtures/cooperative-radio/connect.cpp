@@ -195,12 +195,7 @@ void verifyClockRewind() {
     put(departure.data, 7, 324);
     m._radio.packets.push_back(departure);
     tick(m, 210040);
-    tick(m, 210070);
-    auto cdc = reply(m._radio);
-    put(cdc.data, 7, 712);
-    m._radio.packets.push_back(cdc);
-    tick(m, 210080);
-    assert(m._zone1.departure == 32.4f && m.boiler.cdc == 71.2f);
+    assert(m._zone1.departure == 32.4f && !m._radio.busy());
 
     seconds = 12 * 3600 + 510;
     tick(m, 510000);
@@ -212,20 +207,13 @@ void verifyClockRewind() {
     tick(m, 510040);
     assert(!m._radio.busy() && m.dispatches == 1);
     assert(m._zone1.departure == 32.4f && c._z1FixDeparture.updatedMs == 210040);
-    assert(m.boiler.cdc == 71.2f && c._z1FixCdc.updatedMs == 210080);
     assert(logged("Heure chaudière corrigée vers le passé de 11100 s."));
     tick(m, 510050);
     assert(!m._radio.busy()); // Aucun rattrapage dans la minute corrigée.
 
     seconds = 9 * 3600 + 390;
     tick(m, 690000);
-    tick(m, 690030);
-    assert(address(m._radio) == 0xA05E);
-    cdc = reply(m._radio);
-    put(cdc.data, 7, 709);
-    m._radio.packets.push_back(cdc);
-    tick(m, 690040);
-    assert(m.boiler.cdc == 70.9f);
+    assert(!m._radio.busy() && m._radio.sent.size() == 2);
 
     seconds = 9 * 3600 + 510;
     tick(m, 810000);
@@ -302,20 +290,23 @@ void verifyDepartureZ1Fix() {
     put(first.data, 7, 309);
     m._radio.packets.push_back(first);
     tick(m, 210050);
-    assert(m._zone1.departure == 30.9f && c._z1FixDeparture.lastSlot == 180);
+    assert(m._zone1.departure == 30.9f && c._z1FixDeparture.lastSlot == 180 && !m._radio.busy());
 
     // :x6 et le bloc officiel précoce de :x8 conservent leurs autres traitements.
     auto information = first.data;
     information.resize(63);
     information[6] = 56;
+    put(information, 29, 712);
     put(information, 31, 330);
     put(information, 7, 215);
     c._readZ1FixSlot = 360;
     assert(c.applyInformation(information.data(), information.size()));
     assert(m._zone1.departure == 30.9f && m._zone1.ambient == 21.5f);
+    assert(m.boiler.cdc == 71.2f);
+    put(information, 29, 700);
     c._readZ1FixSlot = 480;
     assert(c.applyInformation(information.data(), information.size()));
-    assert(m._zone1.departure == 30.9f);
+    assert(m._zone1.departure == 30.9f && m.boiler.cdc == 70.0f);
 
     seconds = 510;
     tick(m, 510000);
@@ -364,53 +355,12 @@ void verifyDepartureZ1Fix() {
     tick(m, 1590050);
     assert(c._z1FixStatus == Status::FirmwareOther);
     assert(c._boilerFirmware.build == 109); // la revérification Z1FIX ne change pas le traitement officiel
-}
 
-void verifyCdcZ1Fix() {
-    FrisquetManager m;
-    auto& c = m._connect;
-    R::receivedFlag = false;
-    seconds = 0;
-    clockMs = 0;
-    c._initialReadPending = false;
-    const byte version[] = {0x7E, 0x80, 55, 1, 0x81, 3, 4, 0x19, 0x02, 0x01, 0x09};
-    assert(c.setVersionFirmware(version, sizeof(version)));
-    c.rememberZ1FixFirmware(version);
-    c.updateZ1Fix(55, 55);
-    assert(c._z1FixStatus == Connect::Z1FixStatus::Active);
-
-    std::vector<byte> information(63);
-    information[6] = 56;
-    put(information, 29, 600);
-    assert(c.applyInformation(information.data(), information.size()) && m.boiler.cdc == 60.0f);
-
-    seconds = 390;
-    tick(m, 390000);
-    tick(m, 390030);
-    assert(address(m._radio) == 0xA05E && m._radio.sent.back()[9] == 1);
-    auto direct = reply(m._radio);
-    put(direct.data, 7, 722);
-    m._radio.packets.push_back(direct);
-    tick(m, 390040);
-    assert(m.boiler.cdc == 72.2f && c._z1FixCdc.lastSlot == 360);
-    assert(c.applyInformation(information.data(), information.size()) && m.boiler.cdc == 72.2f);
-
-    // Horloge avancée ensuite et mesure directe non reçue, sans reprise par le bloc.
-    seconds = 990;
-    tick(m, 990000);
-    tick(m, 990030);
-    assert(address(m._radio) == 0xA05E);
-    tick(m, 990438);
-    assert(!m._radio.busy() && m.boiler.cdc == 72.2f);
-    seconds = 1316;
-    tick(m, 1316000);
-    assert(c._z1FixCdc.warned && m.boiler.cdc == 72.2f);
-    assert(logged("CDC : aucune mesure Z1FIX récente depuis 15 min (dernière mesure Z1FIX conservée)."));
-    assert(c.applyInformation(information.data(), information.size()) && m.boiler.cdc == 72.2f);
-
+    assert(c.rememberZ1FixFirmware(version));
     m._cfg.passive = true;
     c.updateZ1Fix(55, 55);
-    assert(c._z1FixStatus == Connect::Z1FixStatus::ConnectMode);
+    assert(c._z1FixStatus == Status::ConnectMode);
+    seconds = 1710;
     c.startZ1Fix(false);
     assert(!m._radio.busy());
 }
@@ -913,7 +863,6 @@ int main() {
     verifyClockRewind();
     verifyFrequentSatelliteCommands();
     verifyDepartureZ1Fix();
-    verifyCdcZ1Fix();
     puts("OK : démarrage et planification Connect, progression des services pendant les attentes, "
          "limites des tentatives, annulation, consigne ECS, bornes et absence de rattrapage");
 }

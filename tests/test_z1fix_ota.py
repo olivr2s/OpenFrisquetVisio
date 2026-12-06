@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from check_z1fix_ota import PARTITION_ENTRY, REFERENCE_PARTITIONS, verify
 
 
-version = "26.12.02.2007-Z1FIX.1"
+version = "26.12.02.2007-Z1FIX.2"
 header = bytearray(36)
 header[0] = 0xE9
 header[12:14] = b"\x09\x00"

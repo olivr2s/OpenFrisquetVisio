@@ -113,8 +113,7 @@ class Connect : public FrisquetDevice {
         void abandonZ1Fix(const char* reason);
         void diagnoseZ1Fix(uint16_t address, uint32_t slot, const temperature16* value, const char* reason);
         bool applyZ1FixDeparture(uint16_t address, uint32_t slot, const temperature16& value);
-        void applyZ1FixCdc(uint32_t slot, const temperature16& value);
-        void reportZ1FixAge(Z1Fix::Sample& sample, const char* name);
+        void reportZ1FixAge();
         void updateZ1FixClock();
         Z1FixStatus _z1FixStatus = Z1FixStatus::Initial;
         Z1FixContext _z1FixContext, _z1FixFirmwareContext;
@@ -122,8 +121,8 @@ class Connect : public FrisquetDevice {
         uint32_t _z1FixFirmwareCheckedMs = 0, _z1FixLastClock = 0;
         uint8_t _z1FixSatellite = 0xFF, _z1FixSonde = 0xFF;
         uint32_t _z1FixEnabledMs = 0;
-        Z1Fix::Sample _z1FixDeparture, _z1FixCdc;
-        uint32_t _z1FixDepartureAttempt = 0, _z1FixCdcAttempt = 0;
+        Z1Fix::Sample _z1FixDeparture;
+        uint32_t _z1FixDepartureAttempt = 0;
         uint16_t _z1FixReadAddress = 0;
         uint32_t _z1FixReadSlot = 0, _z1FixGeneration = 0;
         uint32_t _readZ1FixSlot = 0;

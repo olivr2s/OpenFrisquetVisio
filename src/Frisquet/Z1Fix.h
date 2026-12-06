@@ -13,11 +13,8 @@ constexpr uint32_t staleAfterMs = 15 * 60 * 1000UL;
 constexpr uint32_t firmwareRetryMs = 10 * 60 * 1000UL;
 constexpr uint32_t clockRewindSeconds = 60;
 constexpr uint32_t departureIntervalMs = 240000UL;
-constexpr uint32_t cdcIntervalMs = 90000UL;
 constexpr uint16_t departureFirst = 0x79E2;
 constexpr uint16_t departureSecond = 0x79FE;
-constexpr uint16_t cdcDirect = 0xA05E;
-constexpr uint16_t cdcBlock = 0x79FD;
 constexpr uint16_t firmwareAddress = 0x7541;
 
 inline uint32_t slot(uint32_t seconds) {
@@ -44,12 +41,12 @@ struct Sample {
     bool hasValue = false;
     bool warned = false;
 
-    bool canAccept(uint32_t sampleSlot, uint32_t uptime, uint32_t minimumIntervalMs) const {
-        return sampleSlot > lastSlot && (!hasValue || uptime - updatedMs >= minimumIntervalMs);
+    bool canAccept(uint32_t sampleSlot, uint32_t uptime) const {
+        return sampleSlot > lastSlot && (!hasValue || uptime - updatedMs >= departureIntervalMs);
     }
 
-    bool accept(uint32_t sampleSlot, uint32_t uptime, uint32_t minimumIntervalMs) {
-        if (!canAccept(sampleSlot, uptime, minimumIntervalMs)) return false;
+    bool accept(uint32_t sampleSlot, uint32_t uptime) {
+        if (!canAccept(sampleSlot, uptime)) return false;
         lastSlot = sampleSlot;
         updatedMs = uptime;
         hasValue = true;

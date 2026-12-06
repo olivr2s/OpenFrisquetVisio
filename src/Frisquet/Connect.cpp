@@ -210,13 +210,7 @@ bool Connect::applyInformation(const byte* data, size_t length, const uint32_t* 
         setTemperatureExterieure(buff.temperatureExterieure.toFloat());
     }
     setTemperatureECS(buff.temperatureECS.toFloat());
-    if (_z1FixStatus != Z1FixStatus::Active || !_z1FixCdc.hasValue) {
-        setTemperatureCDC(buff.temperatureCDC.toFloat());
-        if (_z1FixStatus == Z1FixStatus::Active)
-            diagnoseZ1Fix(Z1Fix::cdcBlock, _readZ1FixSlot, &buff.temperatureCDC, "accepté en amorçage");
-    } else {
-        diagnoseZ1Fix(Z1Fix::cdcBlock, _readZ1FixSlot, &buff.temperatureCDC, "rejeté, mesure directe conservée");
-    }
+    setTemperatureCDC(buff.temperatureCDC.toFloat());
     _chaudiere.setTemperatureFumees(buff.temperatureFumees.toFloat()/2);
     _chaudiere.setPuissanceInstantaneeECS(_boilerFirmware.power(
         uint16_t(buff.puissanceInstantaneeECS.bytes[0]) << 8 | buff.puissanceInstantaneeECS.bytes[1]));

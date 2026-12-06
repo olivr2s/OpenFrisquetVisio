@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **Z1FIX — variante indépendante, en développement.** Ce fork du projet [FreedomNX/OpenFrisquetVisio](https://github.com/FreedomNX/OpenFrisquetVisio) cible exclusivement le firmware chaudière Frisquet **19.02.0109**, étudié avec Connect virtuel actif sur Heltec WiFi LoRa 32 V3.
 >
-> La version expérimentale `26.12.02.2007-Z1FIX.1` utilise `0x79E2` et `0x79FE` pour le départ Z1 et `0xA05E` pour le CDC. La cadence et la charge radio doivent encore être mesurées sur la chaudière. La compilation et la publication OTA de la variante ciblent uniquement la Heltec V3. Les références aux autres cartes et à la CI ci-dessous décrivent le projet officiel.
+> La version expérimentale `26.12.02.2007-Z1FIX.2` cible le départ Z1 avec `0x79E2` et `0x79FE`, pour un renouvellement visé toutes les cinq minutes. Le CDC suit le traitement du projet officiel. La compilation et la publication OTA de la variante ciblent uniquement la Heltec V3. Les références aux autres cartes et à la CI ci-dessous décrivent le projet officiel.
 >
 > [Spécification Z1FIX](Z1FIX.md) · [Relevés mémoire](REGISTRES-FRISQUET.md) · [Maintenance](PROCEDURE-MISE-A-JOUR.md) · [Historique Z1FIX](CHANGELOG-Z1FIX.md)
 >
@@ -715,4 +715,4 @@ Mais bon, si ça marche, vous pouvez toujours m’offrir un café ☕ 😉
 **Année :** 2025  
 **Plateforme :** ESP32 (Heltec V3/V4/V4.3, SX1262 ; LilyGo LoRa32 V2.1, SX1276)\
 **Compatibilité :** Home Assistant, MQTT, Frisquet Chaudière série Eco Radio Visio  
-**Version :** 26.12.02.2007-Z1FIX.1
+**Version :** 26.12.02.2007-Z1FIX.2

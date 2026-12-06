@@ -9,13 +9,14 @@
 ## Radio, mesures et compatibilité
 
 - Réutiliser les lectures radio coopératives du Connect. Préserver les créneaux réservés, les priorités, les limites de réessai, la corrélation requête-réponse et la gestion des annulations. Garder le Connect passif sans émission Connect et conserver les associations, les identités radio et le protocole des commandes.
-- Exploiter `0x79E2` à `:x3` et `0x79FE` à `:x8` pour le départ Z1, ainsi que `0xA05E` pour le CDC. Vérifier la fraîcheur par source, créneau ou ordre de requête et contexte de collecte. Conserver la dernière mesure valide lors d’un échec ou d’une réponse tardive, et invalider la décision d’activation et les références de fraîcheur lors d’un changement réel de chaudière, de réseau ou d’association. Une reconnexion MQTT à la même installation conserve ces références.
+- Limiter Z1FIX au départ Z1. Exploiter `0x79E2` à `:x3` et `0x79FE` à `:x8` à partir de la seconde 30, avec une actualisation visée toutes les cinq minutes. Vérifier la fraîcheur par source, créneau ou ordre de requête et contexte de collecte. Conserver la dernière mesure valide lors d’un échec ou d’une réponse tardive, et invalider la décision d’activation et les références de fraîcheur lors d’un changement réel de chaudière, de réseau ou d’association. Une reconnexion MQTT à la même installation conserve ces références.
+- Conserver le traitement officiel du CDC par le bloc `0x79F2` du Connect actif, par l'écoute du Connect passif et par le satellite virtuel Z1 en l'absence de Connect.
 - Préserver les autres mesures, les commandes ECS et chauffage, les confirmations et réessais, la programmation, les associations, les réglages persistants et l’historique LittleFS. Conserver les topics, identifiants, unités, disponibilité et commandes MQTT ainsi que le schéma de découverte Home Assistant.
 
 ## Compilation et publication
 
 - Utiliser **PlatformIO Core `6.2.0` et Espressif32 `8.0.0`** pour la compilation locale de référence et GitHub Actions. Figer `platform = espressif32@8.0.0` dans l’environnement Heltec V3 utilisé par la variante. Une plateforme flottante peut résoudre un autre framework Arduino, une autre chaîne de compilation ou une autre définition de carte. Revalider et documenter tout changement d’outillage.
-- Compiler la variante avec `pio run -e heltec_wifi_lora_32_V3`. Utiliser une version dérivée du tag officiel, initialement `26.12.02.2007-Z1FIX.1`, avec un indice incrémenté pour chaque nouvelle publication sur la même base. Propager la même version dans le binaire, le portail, les métadonnées et le tag.
+- Compiler la variante avec `pio run -e heltec_wifi_lora_32_V3`. Utiliser une version dérivée du tag officiel, par exemple `26.12.02.2007-Z1FIX.2`, avec un indice incrémenté pour chaque nouvelle publication sur la même base. Propager la même version dans le binaire, le portail, les métadonnées et le tag.
 - Publier via le workflow Z1FIX de GitHub Actions depuis un commit validé de `z1fix`. Publier comme seul binaire OTA `firmware-heltec_wifi_lora_32_V3.bin`, issu du `firmware.bin` applicatif. Vérifier sa taille contre les deux emplacements OTA, conserver la table de partitions et joindre le SHA-256, les notes et le code source correspondant. Préserver les releases déjà publiées et le canal officiel.
 
 ## Validation et maintenance
