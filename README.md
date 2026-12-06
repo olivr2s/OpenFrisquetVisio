@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **Z1FIX — variante indépendante, en développement.** Ce fork du projet [FreedomNX/OpenFrisquetVisio](https://github.com/FreedomNX/OpenFrisquetVisio) cible exclusivement le firmware chaudière Frisquet **19.02.0109**, étudié avec Connect virtuel actif sur Heltec WiFi LoRa 32 V3.
 >
-> Objectif : exploiter les registres de départ Z1 0x79E2 et 0x79FE, actualisés à cinq minutes de décalage sur l'installation étudiée, et améliorer la mesure CDC via 0xA05E. Les autres firmwares et cartes ne sont pas validés ; privilégier le projet officiel dans ces cas. Aucun binaire corrigé n'est encore disponible.
+> La version expérimentale `26.12.02.2007-Z1FIX.1` utilise `0x79E2` et `0x79FE` pour le départ Z1 et `0xA05E` pour le CDC. La cadence et la charge radio doivent encore être mesurées sur la chaudière. La compilation et la publication OTA de la variante ciblent uniquement la Heltec V3. Les références aux autres cartes et à la CI ci-dessous décrivent le projet officiel.
 >
 > [Spécification Z1FIX](Z1FIX.md) · [Relevés mémoire](REGISTRES-FRISQUET.md) · [Maintenance](PROCEDURE-MISE-A-JOUR.md) · [Historique Z1FIX](CHANGELOG-Z1FIX.md)
 >
@@ -688,8 +688,8 @@ Les scénarios de consommation et de radio sont décrits dans leurs dossiers :
 [radio coopérative](tests/fixtures/cooperative-radio/README.md) et
 [observations satellite](tests/fixtures/satellite-observation/README.md).
 Une compilation locale met à jour `src/Version.h` et la ligne de version du
-README ; le portail affiche cette version de compilation, pas une version fixe
-à recopier manuellement.
+README. Le portail utilise la version de compilation. Pour Z1FIX sur Heltec V3,
+PlatformIO la prend dans `custom_ofv_firmware_version`.
 
 ---
 

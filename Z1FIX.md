@@ -4,7 +4,7 @@
 
 Fork indépendant de [FreedomNX/OpenFrisquetVisio](https://github.com/FreedomNX/OpenFrisquetVisio), sous GPL v3. Base initiale : tag officiel `26.12.02.2007`, commit `6d6e98c49c45298719428c4cd38d6a96da22d9fe`.
 
-Cible : chaudières Frisquet équipées du firmware **19.02.0109**, avec Connect virtuel actif. Matériel de validation : Heltec WiFi LoRa 32 V3, identifiant chaudière radio 0x80, satellite virtuel Z1 et sonde extérieure. Les autres firmwares, identifiants chaudière, zones et matériels ne sont pas validés. Ce correctif n'est pas officiel. À ce stade, le développement et la validation du firmware restent à faire.
+La version expérimentale `26.12.02.2007-Z1FIX.1` cible le firmware chaudière **19.02.0109** sur Heltec WiFi LoRa 32 V3, avec identifiant radio chaudière confirmé `0x80`, Connect virtuel actif, satellite virtuel Z1 et sonde extérieure associés. La validation de cette version sur la chaudière reste à effectuer.
 
 ## Objectifs
 
@@ -21,14 +21,14 @@ Les lectures individuelles ont confirmé que 0x79FE évolue aux minutes :x8 et 0
 
 Une différence entre versions du firmware chaudière est une hypothèse, non une règle établie. Ne pas généraliser à un seuil de version inconnu.
 
-## Conception proposée (non implémentée)
+## Fonctionnement de Z1FIX.1
 
-1. Utiliser la détection BCD du firmware déjà présente dans BoilerFirmware.h (registre 0x7541). Activer le comportement spécifique uniquement lorsque la version connue est exactement 19.02.0109 et que le contexte radio correspond à celui validé. Version inconnue, autre firmware ou contexte non validé : comportement officiel.
-2. Préserver les créneaux, la machine d'état asynchrone de lecture, la gestion des erreurs et les priorités radio existantes. Étudier une lecture complémentaire courte de 0x79E2 au créneau :x3, ou un remplacement d'une lecture existante uniquement si les autres données utiles ne sont pas dégradées.
-3. Aux créneaux :x3 et :x8, utiliser respectivement le premier et le second registre pour la mesure de départ Z1. Ne pas laisser les lectures intermédiaires, répétitions ou retours tardifs d'un bloc plus ancien écraser une mesure plus récente. Tenir compte de l'heure chaudière, du démarrage, d'un échec radio, d'une reconnexion et d'un changement d'association. Ne pas inférer la fraîcheur d'une mesure uniquement parce que sa valeur change.
-4. CDC : traiter séparément la lecture directe 0xA05E et empêcher qu'une ancienne mesure issue du bloc Connect ne l'écrase. Valider les créneaux disponibles et le coût radio ; ne pas promettre une fréquence de publication d'une minute avant essais.
-5. Conserver les autres mesures et les consignes telles que traitées par le projet officiel tant qu'aucune validation indépendante n'a été effectuée. Ne pas modifier le Connect passif, les écritures mémoire ni le protocole de commande.
-6. Identifier chaque binaire dérivé par le suffixe -Z1FIX.N. Prévoir un workflow GitHub Actions propre à la branche, limité à Heltec V3, avec tests et validation avant toute publication.
+1. La lecture BCD existante de `0x7541` confirme la version exacte sur le réseau et l'association actifs. Le journal de démarrage indique la décision et sa raison. En dehors du contexte validé, le comportement officiel s'applique.
+2. Les lectures officielles du Connect conservent leurs créneaux et leurs traitements. Les lectures Z1FIX utilisent l'heure chaudière et passent après les échanges officiels. Elles peuvent démarrer entre les secondes 30 et 52 incluses et doivent s'achever avant la seconde 55. Ce choix expérimental réserve les premières secondes aux collectes existantes et laisse une marge après le début de la minute. Les secondes de renouvellement des registres restent à mesurer sur l'installation.
+3. Le départ Z1 provient de `0x79E2` à `:x3` et de `0x79FE` à `:x8`. Un bloc officiel `0x79F2` demandé et reçu dans la fenêtre tardive de `:x8` fournit déjà `0x79FE`. Sinon, le Connect peut effectuer une lecture courte de `0x79FE` dans cette fenêtre. `:x6` ne renouvelle pas la mesure Z1FIX.
+4. Le CDC provient de `0xA05E` à `:x3`, `:x6` et `:x8`, après la lecture Z1 si les deux sont prévues et que la radio reste disponible. Chaque lecture complémentaire dispose d'une seule tentative. Une commande prioritaire, une trame prête à traiter, une annulation radio ou la fin de la fenêtre peuvent l'interrompre. Un créneau manqué est perdu.
+5. Pour chaque mesure, la source officielle alimente l'entité jusqu'au premier relevé Z1FIX valide. Ensuite, le dernier relevé Z1FIX est conservé en cas de panne, sans reprendre la valeur plus ancienne du bloc. Un saut d'horloge en arrière ne peut pas rejouer un créneau déjà accepté. Le contexte est réinitialisé lors d'un changement de chaudière, de réseau ou d'association. Après 15 minutes sans nouveau relevé Z1FIX, le journal signale l'ancienneté et rappelle le repli appliqué. Le message peut se répéter toutes les 15 minutes.
+6. Le mode développeur ajoute l'adresse, le créneau, le mot brut, la température décodée et la raison de l'acceptation ou du rejet. Pour une annulation ou une réponse invalide, le journal indique le motif sans valeur décodée. La fréquence effective et la charge radio restent à mesurer en chauffe et en maintien.
 
 ## Critères d'acceptation
 
