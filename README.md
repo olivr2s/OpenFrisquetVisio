@@ -1,5 +1,16 @@
 # 🧠 OpenFrisquetVisio
 
+> [!IMPORTANT]
+> **Z1FIX — variante indépendante, en développement.** Ce fork du projet [FreedomNX/OpenFrisquetVisio](https://github.com/FreedomNX/OpenFrisquetVisio) cible exclusivement le firmware chaudière Frisquet **19.02.0109**, étudié avec Connect virtuel actif sur Heltec WiFi LoRa 32 V3.
+>
+> Objectif : exploiter les registres de départ Z1 0x79E2 et 0x79FE, actualisés à cinq minutes de décalage sur l'installation étudiée, et améliorer la mesure CDC via 0xA05E. Les autres firmwares et cartes ne sont pas validés ; privilégier le projet officiel dans ces cas. Aucun binaire corrigé n'est encore disponible.
+>
+> [Spécification Z1FIX](Z1FIX.md) · [Relevés mémoire](REGISTRES-FRISQUET.md) · [Maintenance](PROCEDURE-MISE-A-JOUR.md) · [Historique Z1FIX](CHANGELOG-Z1FIX.md)
+>
+> Merci à FreedomNX et à la communauté HACF. La documentation officielle est conservée ci-dessous.
+
+---
+
 Émulation du module **Frisquet Connect**, d'une **sonde extérieure** ou d'un **satellite d'ambiance** sur base **Heltec ESP32 WiFi LoRa 32 V3/V4/V4.3 (SX1262)** ou **LilyGo/TTGO LoRa32 V2.1 (SX1276, 868 MHz)**.
 Ce projet permet à un ESP32 de dialoguer directement avec votre chaudière Frisquet,  
 de récupérer les informations en temps réel et de les exposer à **Home Assistant via MQTT**.
