@@ -18,8 +18,11 @@ uint32_t millis() {
     return clockMs;
 }
 void delay(uint32_t);
-void info(const char *, ...) {
-}
+#ifdef TEST_CONNECT_LOGS
+void info(const char *, ...);
+#else
+void info(const char *, ...) {}
+#endif
 void logRadio(bool, const byte *, size_t, float = 0) {
 }
 struct NetworkID {

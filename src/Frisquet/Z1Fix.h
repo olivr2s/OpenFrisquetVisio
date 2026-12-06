@@ -10,6 +10,10 @@ constexpr uint32_t firstSecond = 30;
 constexpr uint32_t lastSecond = 55; // borne exclue
 constexpr uint32_t startDeadline = lastSecond - 2;
 constexpr uint32_t staleAfterMs = 15 * 60 * 1000UL;
+constexpr uint32_t firmwareRetryMs = 10 * 60 * 1000UL;
+constexpr uint32_t clockRewindSeconds = 60;
+constexpr uint32_t departureIntervalMs = 240000UL;
+constexpr uint32_t cdcIntervalMs = 90000UL;
 constexpr uint16_t departureFirst = 0x79E2;
 constexpr uint16_t departureSecond = 0x79FE;
 constexpr uint16_t cdcDirect = 0xA05E;
@@ -37,19 +41,24 @@ struct Sample {
     uint32_t lastSlot = 0;
     uint32_t updatedMs = 0;
     uint32_t lastWarningMs = 0;
+    bool hasValue = false;
     bool warned = false;
 
+    bool canAccept(uint32_t sampleSlot, uint32_t uptime, uint32_t minimumIntervalMs) const {
+        return sampleSlot > lastSlot && (!hasValue || uptime - updatedMs >= minimumIntervalMs);
+    }
+
     bool accept(uint32_t sampleSlot, uint32_t uptime, uint32_t minimumIntervalMs) {
-        if (lastSlot && (sampleSlot <= lastSlot || uptime - updatedMs < minimumIntervalMs))
-            return false;
+        if (!canAccept(sampleSlot, uptime, minimumIntervalMs)) return false;
         lastSlot = sampleSlot;
         updatedMs = uptime;
+        hasValue = true;
         warned = false;
         return true;
     }
 
     bool stale(uint32_t uptime, uint32_t enabledMs) {
-        const uint32_t age = uptime - (lastSlot ? updatedMs : enabledMs);
+        const uint32_t age = uptime - (hasValue ? updatedMs : enabledMs);
         if (age < staleAfterMs || (warned && uptime - lastWarningMs < staleAfterMs))
             return false;
         lastWarningMs = uptime;

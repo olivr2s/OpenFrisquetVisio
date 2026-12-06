@@ -16,7 +16,6 @@ bool Connect::rememberZ1FixFirmware(const byte* response) {
         || !version.decode(response + sizeof(header) + 1, 4)) return false;
     _z1FixFirmwareContext = z1FixContext();
     _z1FixFirmware = version;
-    _z1FixVersionRefresh = false;
     return true;
 }
 
@@ -43,7 +42,8 @@ void Connect::updateZ1Fix(uint8_t associationSatellite, uint8_t associationSonde
     const bool accessoriesChanged = _z1FixSatellite != associationSatellite || _z1FixSonde != associationSonde;
     if (contextChanged && _z1FixStatus != Z1FixStatus::Initial && !_initialReadPending) {
         _z1FixFirmware = {};
-        _z1FixVersionRefresh = true;
+        // Une autre chaudière ou association mérite sa propre vérification.
+        _z1FixFirmwareCheckedMs = millis() - Z1Fix::firmwareRetryMs;
     }
     _z1FixContext = context;
     _z1FixSatellite = associationSatellite;
@@ -57,6 +57,7 @@ void Connect::updateZ1Fix(uint8_t associationSatellite, uint8_t associationSonde
         _z1FixCdc = {};
         _z1FixCdcAttempt = 0;
         _z1FixEnabledMs = millis();
+        _z1FixLastClock = 0;
         const char* reason = "";
         switch (status) {
             case Z1FixStatus::Board: reason = "carte différente de la Heltec V3"; break;
@@ -73,17 +74,34 @@ void Connect::updateZ1Fix(uint8_t associationSatellite, uint8_t associationSonde
     }
     _z1FixStatus = status;
     if (status == Z1FixStatus::Active) {
+        updateZ1FixClock();
         reportZ1FixAge(_z1FixDeparture, "Départ Z1");
         reportZ1FixAge(_z1FixCdc, "CDC");
     }
 }
 
+void Connect::updateZ1FixClock() {
+    if (timeStatus() == timeNotSet) return;
+    const uint32_t seconds = ::now();
+    if (seconds < _z1FixLastClock && _z1FixLastClock - seconds >= Z1Fix::clockRewindSeconds) {
+        abandonZ1Fix("abandonné, heure chaudière corrigée vers le passé");
+        _readZ1FixLate = false;
+        // Ignorer la minute où l'heure a changé. Les valeurs et leur âge restent
+        // valides dans le temps monotone, même si les prochains créneaux sont antérieurs.
+        _z1FixDeparture.lastSlot = _z1FixCdc.lastSlot = Z1Fix::slot(seconds);
+        _z1FixDepartureAttempt = _z1FixCdcAttempt = 0;
+        info("[Z1FIX] Heure chaudière corrigée vers le passé de %lu s. Reprise aux prochains créneaux.",
+             static_cast<unsigned long>(_z1FixLastClock - seconds));
+    }
+    _z1FixLastClock = seconds;
+}
+
 void Connect::reportZ1FixAge(Z1Fix::Sample& sample, const char* name) {
     const uint32_t uptime = millis();
     if (!sample.stale(uptime, _z1FixEnabledMs)) return;
-    const auto age = (uptime - (sample.lastSlot ? sample.updatedMs : _z1FixEnabledMs)) / 60000UL;
+    const auto age = (uptime - (sample.hasValue ? sample.updatedMs : _z1FixEnabledMs)) / 60000UL;
     info("[Z1FIX] %s : aucune mesure Z1FIX récente depuis %lu min (%s).", name, age,
-         sample.lastSlot ? "dernière mesure Z1FIX conservée" : "source officielle en attente du premier relevé Z1FIX");
+         sample.hasValue ? "dernière mesure Z1FIX conservée" : "source officielle en attente du premier relevé Z1FIX");
 }
 
 bool Connect::z1FixCommandePrioritaire(bool commandeSatellite) {
@@ -104,7 +122,7 @@ void Connect::diagnoseZ1Fix(uint16_t address, uint32_t slot, const temperature16
 }
 
 bool Connect::applyZ1FixDeparture(uint16_t address, uint32_t slot, const temperature16& value) {
-    if (!_z1FixDeparture.accept(slot, millis(), 240000UL)) {
+    if (!_z1FixDeparture.accept(slot, millis(), Z1Fix::departureIntervalMs)) {
         diagnoseZ1Fix(address, slot, &value, "rejeté, créneau ancien, répété ou trop proche");
         return false;
     }
@@ -114,7 +132,7 @@ bool Connect::applyZ1FixDeparture(uint16_t address, uint32_t slot, const tempera
 }
 
 void Connect::applyZ1FixCdc(uint32_t slot, const temperature16& value) {
-    if (!_z1FixCdc.accept(slot, millis(), 90000UL)) {
+    if (!_z1FixCdc.accept(slot, millis(), Z1Fix::cdcIntervalMs)) {
         diagnoseZ1Fix(Z1Fix::cdcDirect, slot, &value, "rejeté, créneau ancien, répété ou trop proche");
         return;
     }
@@ -169,7 +187,9 @@ void Connect::pollZ1Fix(bool commandeSatellite) {
 }
 
 void Connect::startZ1Fix(bool commandeSatellite) {
-    const bool refresh = _z1FixStatus == Z1FixStatus::FirmwareUnknown && _z1FixVersionRefresh;
+    const uint32_t uptime = millis();
+    const bool refresh = _z1FixStatus == Z1FixStatus::FirmwareUnknown
+        && uptime - _z1FixFirmwareCheckedMs >= Z1Fix::firmwareRetryMs;
     if ((_z1FixStatus != Z1FixStatus::Active && !refresh) || _initialReadPending
         || _readKind != ReadKind::None || _z1FixReadAddress || radio().busy()
         || z1FixCommandePrioritaire(commandeSatellite) || radio().hasPendingPacket()
@@ -184,8 +204,10 @@ void Connect::startZ1Fix(bool commandeSatellite) {
 
     uint16_t address = 0;
     if (refresh) address = Z1Fix::firmwareAddress;
-    else if (departure && slot > _z1FixDepartureAttempt && slot > _z1FixDeparture.lastSlot) address = departure;
-    else if (slot > _z1FixCdcAttempt && slot > _z1FixCdc.lastSlot) address = Z1Fix::cdcDirect;
+    else if (departure && slot > _z1FixDepartureAttempt
+             && _z1FixDeparture.canAccept(slot, uptime, Z1Fix::departureIntervalMs)) address = departure;
+    else if (slot > _z1FixCdcAttempt
+             && _z1FixCdc.canAccept(slot, uptime, Z1Fix::cdcIntervalMs)) address = Z1Fix::cdcDirect;
     else return;
     FrisquetRadio::RadioTrameHeader request;
     request.idExpediteur = getId();
@@ -194,7 +216,10 @@ void Connect::startZ1Fix(bool commandeSatellite) {
     request.idMessage = incrementIdMessage();
     request.idReception = 1;
     if (!radio().beginRead(getId(), request, address, refresh ? 2 : 1, 1)) return;
-    if (refresh) _z1FixVersionRefresh = false;
+    if (refresh) {
+        _z1FixFirmwareCheckedMs = uptime;
+        info("[Z1FIX] Nouvelle tentative de lecture du firmware chaudière (0x7541).");
+    }
     else if (address == Z1Fix::cdcDirect) _z1FixCdcAttempt = slot;
     else _z1FixDepartureAttempt = slot;
     _z1FixReadAddress = address;

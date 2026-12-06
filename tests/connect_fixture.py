@@ -20,6 +20,7 @@ def run_connect_fixture(directory, scenario, extra_methods=(), services=False):
         "bool Connect::rememberZ1FixFirmware(",
         "Connect::Z1FixStatus Connect::z1FixStatus(",
         "void Connect::updateZ1Fix(",
+        "void Connect::updateZ1FixClock(",
         "bool Connect::z1FixCommandePrioritaire(",
         "void Connect::diagnoseZ1Fix(",
         "bool Connect::applyZ1FixDeparture(",

@@ -1,7 +1,20 @@
 #pragma once
 #include <string>
+#include <cstdarg>
 using String = std::string;
+#define TEST_CONNECT_LOGS
 #include "radio-fixture.h"
+#undef TEST_CONNECT_LOGS
+
+std::vector<std::string> infos;
+void info(const char* format, ...) {
+    char buffer[256];
+    va_list args;
+    va_start(args, format);
+    std::vsnprintf(buffer, sizeof(buffer), format, args);
+    va_end(args);
+    infos.emplace_back(buffer);
+}
 
 #define ID_CONNECT 0x7e
 #include "Frisquet/BoilerIdentity.h"

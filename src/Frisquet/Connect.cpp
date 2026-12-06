@@ -181,7 +181,7 @@ bool Connect::applyInformation(const byte* data, size_t length, const uint32_t* 
         && timeStatus() != timeNotSet
         && Z1Fix::withinSlot(RadioSchedule::clockSeconds(), _readZ1FixSlot)) {
         applyZ1FixDeparture(Z1Fix::departureSecond, _readZ1FixSlot, buff.temperatureDepartZ1);
-    } else if (!_z1FixDeparture.lastSlot) {
+    } else if (!_z1FixDeparture.hasValue) {
         getZone1().setTemperatureDepart(buff.temperatureDepartZ1.toFloat());
         diagnoseZ1Fix(Z1Fix::departureSecond, _readZ1FixSlot, &buff.temperatureDepartZ1, "accepté en amorçage");
     } else {
@@ -210,7 +210,7 @@ bool Connect::applyInformation(const byte* data, size_t length, const uint32_t* 
         setTemperatureExterieure(buff.temperatureExterieure.toFloat());
     }
     setTemperatureECS(buff.temperatureECS.toFloat());
-    if (_z1FixStatus != Z1FixStatus::Active || !_z1FixCdc.lastSlot) {
+    if (_z1FixStatus != Z1FixStatus::Active || !_z1FixCdc.hasValue) {
         setTemperatureCDC(buff.temperatureCDC.toFloat());
         if (_z1FixStatus == Z1FixStatus::Active)
             diagnoseZ1Fix(Z1Fix::cdcBlock, _readZ1FixSlot, &buff.temperatureCDC, "accepté en amorçage");
@@ -915,6 +915,7 @@ void Connect::pollReads() {
 void Connect::completeRead(bool success, int16_t result) {
     // Seule la collecte de démarrage peut commencer tant que ce drapeau est actif.
     const bool initial = _initialReadPending;
+    if (_readKind == ReadKind::Firmware) _z1FixFirmwareCheckedMs = millis();
     if (success) {
         switch (_readKind) {
             case ReadKind::Information:
