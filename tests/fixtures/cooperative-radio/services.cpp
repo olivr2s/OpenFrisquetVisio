@@ -17,6 +17,11 @@ struct Service {
     }
     void pollObservation() { ++polls; }
     void pollReads() {}
+    void updateZ1Fix(uint8_t, uint8_t) {}
+    void pollZ1Fix(bool) {}
+    void startZ1Fix(bool) {}
+    uint8_t getIdAssociation() const { return 255; }
+    bool commandeDirecteEnAttente() const { return false; }
     void envoiZones() {}
     bool historiqueEnAttente() const { return true; }
     void traiterHistorique() { ++calls; }

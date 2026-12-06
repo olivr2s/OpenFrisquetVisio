@@ -95,6 +95,7 @@ void FrisquetManager::begin()
         _satelliteZ3.begin(_cfg.useSatelliteVirtualZ3());
     }
 
+    _connect.updateZ1Fix(_satelliteZ1.getIdAssociation(), _sondeExterieure.getIdAssociation());
     _mqtt.publishAvailability(*_mqtt.getDevice("openFrisquetVisio"), true);
 
     _radio.onReceive([]()
@@ -109,6 +110,11 @@ void FrisquetManager::begin()
 void FrisquetManager::loop()
 {
     uint32_t now = millis();
+    const auto commandeSatellite = [this]() {
+        return (_cfg.useSatelliteZ1() && _satelliteZ1.commandeDirecteEnAttente())
+            || (_cfg.useSatelliteZ2() && _satelliteZ2.commandeDirecteEnAttente())
+            || (_cfg.useSatelliteZ3() && _satelliteZ3.commandeDirecteEnAttente());
+    };
 
     _radio.pollObservation();
     _satelliteZ1.pollObservation();
@@ -116,6 +122,8 @@ void FrisquetManager::loop()
     _satelliteZ3.pollObservation();
     // Vérifier configuration/annulation avant une éventuelle émission. Les
     // résultats doivent aussi être consommés avant le retour busy().
+    _connect.updateZ1Fix(_satelliteZ1.getIdAssociation(), _sondeExterieure.getIdAssociation());
+    _connect.pollZ1Fix(commandeSatellite());
     _connect.pollReads();
     if (_radio.busy()) return;
 
@@ -155,6 +163,7 @@ void FrisquetManager::loop()
         && !_radio.hasPendingPacket()) {
         _chaudiere.traiterHistorique();
     }
+    _connect.startZ1Fix(commandeSatellite());
 }
 
 void FrisquetManager::initDS18B20()

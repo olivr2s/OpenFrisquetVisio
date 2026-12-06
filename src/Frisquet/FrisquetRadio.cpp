@@ -592,6 +592,19 @@ int16_t FrisquetRadio::takeRead(uint8_t owner, byte* data, size_t& length) {
     return result;
 }
 
+void FrisquetRadio::yieldRead(uint8_t owner) {
+    if (!ownsRead(owner)) return;
+    // Une trame métier peut être arrivée pendant la garde ou l'attente de RX.
+    if (_read.phase != ReadPhase::Ready && hasReceivedPacket()
+        && readData(_operationData, 0) == RADIOLIB_ERR_NONE) {
+        bufferUnexpectedPacket(_operationData, getPacketLength());
+    }
+    _read.phase = ReadPhase::Idle;
+    interruptReceive = false;
+    receivedFlag = false;
+    startReceive();
+}
+
 void FrisquetRadio::cancelRead() {
     // Invalider aussi une collecte entre deux lectures, sans transaction active.
     ++_operationGeneration;

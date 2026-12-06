@@ -8,7 +8,9 @@ void delay(uint32_t ms) {
 #include "connect-declarations.inc"
 #include "Frisquet/BoilerFirmware.h"
 #include "connect-class.inc"
+#define WIFI_LoRa_32_V3
 #include "connect-methods.inc"
+#undef WIFI_LoRa_32_V3
 
 void Connect::publishMqtt() {
     ++_chaudiere.publishes;
@@ -26,6 +28,10 @@ bool Connect::envoyerModeECS() {
 }
 struct Service {
     unsigned calls = 0;
+    byte association = 55;
+    bool commande = false;
+    byte getIdAssociation() const { return association; }
+    bool commandeDirecteEnAttente() const { return commande; }
     void loop() { ++calls; }
     void pollObservation() {}
 };
@@ -116,6 +122,94 @@ void tick(FrisquetManager &m, uint32_t t) {
 void answer(FrisquetManager &m, uint32_t t) {
     m._radio.packets.push_back(reply(m._radio));
     tick(m, t);
+}
+void verifyDepartureZ1Fix() {
+    using Status = Connect::Z1FixStatus;
+    FrisquetManager m;
+    auto& c = m._connect;
+    R::receivedFlag = false;
+    seconds = 0;
+    clockMs = 0;
+    c.updateZ1Fix(55, 55);
+    assert(c._z1FixStatus == Status::FirmwareUnknown);
+    c._initialReadPending = false;
+    const byte version[] = {0x7E, 0x80, 55, 1, 0x81, 3, 4, 0x19, 0x02, 0x01, 0x09};
+    assert(c.setVersionFirmware(version, sizeof(version)));
+    c.rememberZ1FixFirmware(version);
+    c.updateZ1Fix(55, 255);
+    assert(c._z1FixStatus == Status::Accessories);
+    c.updateZ1Fix(55, 55);
+    assert(c._z1FixStatus == Status::Active);
+
+    seconds = 209;
+    tick(m, 209000);
+    assert(!m._radio.busy());
+    seconds = 210;
+    m._zone2.pending = true;
+    tick(m, 210000);
+    assert(!m._radio.busy());
+    m._zone2.pending = false;
+    tick(m, 210010);
+    tick(m, 210040);
+    assert(address(m._radio) == 0x79E2 && m._radio.sent.back()[9] == 1);
+    auto first = reply(m._radio);
+    put(first.data, 7, 309);
+    m._radio.packets.push_back(first);
+    tick(m, 210050);
+    assert(m._zone1.departure == 30.9f && c._z1FixDeparture.lastSlot == 180);
+
+    // :x6 et le bloc officiel précoce de :x8 conservent leurs autres traitements.
+    auto information = first.data;
+    information.resize(63);
+    information[6] = 56;
+    put(information, 31, 330);
+    put(information, 7, 215);
+    c._readZ1FixSlot = 360;
+    assert(c.applyInformation(information.data(), information.size()));
+    assert(m._zone1.departure == 30.9f && m._zone1.ambient == 21.5f);
+    c._readZ1FixSlot = 480;
+    assert(c.applyInformation(information.data(), information.size()));
+    assert(m._zone1.departure == 30.9f);
+
+    seconds = 510;
+    tick(m, 510000);
+    tick(m, 510030);
+    assert(address(m._radio) == 0x79FE);
+    auto second = reply(m._radio);
+    put(second.data, 7, 309); // même valeur, nouvelle collecte
+    m._radio.packets.push_back(second);
+    tick(m, 510040);
+    assert(m._zone1.departure == 30.9f && c._z1FixDeparture.lastSlot == 480);
+
+    // Le retour d'horloge ne rouvre aucun créneau déjà traité.
+    seconds = 210;
+    tick(m, 610000);
+    assert(!m._radio.busy());
+    seconds = 810;
+    tick(m, 810000);
+    const auto generation = m._radio.operationGeneration();
+    const auto sent = m._radio.sent.size();
+    m._connect.handleModeEcsCommand("max");
+    tick(m, 810030);
+    assert(m._radio.sent.size() == sent && m.boiler.writes == 1);
+    assert(m._radio.operationGeneration() == generation);
+
+    seconds = 1110;
+    tick(m, 1110000);
+    tick(m, 1110030);
+    auto wrong = reply(m._radio);
+    wrong.data[2]++;
+    put(wrong.data, 7, 450);
+    m._radio.packets.push_back(wrong);
+    tick(m, 1110040);
+    assert(m._zone1.departure == 30.9f);
+    seconds = 1437;
+    tick(m, 1437000);
+    assert(c._z1FixDeparture.warned && m._zone1.departure == 30.9f);
+    m._cfg.network.bytes[0]++;
+    tick(m, 1437010);
+    assert(c._z1FixStatus == Status::FirmwareUnknown && !c._z1FixDeparture.lastSlot);
+    assert(c._z1FixVersionRefresh);
 }
 int main() {
     FrisquetRadio::receivedFlag = false;
@@ -609,6 +703,7 @@ int main() {
         tick(packet, 420);
         assert(packet._radio.busy());
     }
+    verifyDepartureZ1Fix();
     puts("OK : démarrage et planification Connect, progression des services pendant les attentes, "
          "limites des tentatives, annulation, consigne ECS, bornes et absence de rattrapage");
 }

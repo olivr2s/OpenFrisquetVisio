@@ -149,6 +149,9 @@ class FrisquetRadio : public Radio {
     void pollRead();
     bool ownsRead(uint8_t owner) const;
     bool readReady(uint8_t owner) const;
+    bool readGuarding(uint8_t owner) const { return ownsRead(owner) && _read.phase == ReadPhase::Guard; }
+    // Abandoner une lecture facultative sans invalider les commandes de zone.
+    void yieldRead(uint8_t owner);
     int16_t takeRead(uint8_t owner, byte* data, size_t& length);
     // Toute annulation invalide le contexte, même entre deux transactions.
     void cancelRead();

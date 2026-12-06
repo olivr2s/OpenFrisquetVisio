@@ -174,7 +174,19 @@ bool Connect::applyInformation(const byte* data, size_t length, const uint32_t* 
         if (!getZone1().enAttente() && (!zoneChanges || getZone1().getLastChange() == zoneChanges[0]))
             getZone1().setTemperatureConsigne(buff.temperatureConsigneZ1.toFloat());
     }
-    getZone1().setTemperatureDepart(buff.temperatureDepartZ1.toFloat());
+    if (_z1FixStatus != Z1FixStatus::Active) {
+        getZone1().setTemperatureDepart(buff.temperatureDepartZ1.toFloat());
+    } else if (_readZ1FixLate && buff.header.idAssociation == getIdAssociation()
+        && Z1Fix::departureAddress(_readZ1FixSlot) == Z1Fix::departureSecond
+        && timeStatus() != timeNotSet
+        && Z1Fix::withinSlot(RadioSchedule::clockSeconds(), _readZ1FixSlot)) {
+        applyZ1FixDeparture(Z1Fix::departureSecond, _readZ1FixSlot, buff.temperatureDepartZ1);
+    } else if (!_z1FixDeparture.lastSlot) {
+        getZone1().setTemperatureDepart(buff.temperatureDepartZ1.toFloat());
+        diagnoseZ1Fix(Z1Fix::departureSecond, _readZ1FixSlot, &buff.temperatureDepartZ1, "accepté en amorçage");
+    } else {
+        diagnoseZ1Fix(Z1Fix::departureSecond, _readZ1FixSlot, &buff.temperatureDepartZ1, "rejeté hors créneau Z1FIX");
+    }
     getZone1().setTemperatureConsigneDepart(buff.temperatureConsigneDepartZ1.toFloat());
 
     if(getZone2().getSource() == Zone::SOURCE::CONNECT) {
@@ -795,6 +807,8 @@ void Connect::startReads(ReadKind first, ReadKind last) {
     _lastRead = last;
     _readKind = first;
     _readAttempts = 0;
+    _readZ1FixSlot = 0;
+    _readZ1FixLate = false;
     _readAssociation = getIdAssociation();
     _readBoiler = getConfig().boilerId();
     _readGeneration = radio().operationGeneration();
@@ -844,6 +858,11 @@ void Connect::pollReads() {
         request.idMessage = incrementIdMessage();
         request.idReception = 1;
         if (radio().beginRead(getId(), request, address, words, 5)) {
+            if (_readKind == ReadKind::Information && timeStatus() != timeNotSet) {
+                const uint32_t seconds = RadioSchedule::clockSeconds();
+                _readZ1FixSlot = Z1Fix::slot(seconds);
+                _readZ1FixLate = Z1Fix::withinSlot(seconds, _readZ1FixSlot);
+            }
             if (_readKind == ReadKind::Information && !_readAttempts) {
                 // Protéger seulement les commandes reçues pendant cette lecture,
                 // sans figer les observations ultérieures si leur envoi échoue.
@@ -865,7 +884,10 @@ void Connect::pollReads() {
     bool success = false;
     if (result == RADIOLIB_ERR_NONE) {
         switch (_readKind) {
-            case ReadKind::Firmware: success = setVersionFirmware(data, length); break;
+            case ReadKind::Firmware:
+                success = setVersionFirmware(data, length);
+                if (success) rememberZ1FixFirmware(data);
+                break;
             case ReadKind::Information: success = applyInformation(data, length, _readZoneChanges); break;
             case ReadKind::Status: success = applyBoilerStatus(data, length); break;
             case ReadKind::Consumption: success = applyConsumption(data, length); break;

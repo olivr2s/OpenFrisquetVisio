@@ -46,6 +46,11 @@ class Satellite : public FrisquetDevice {
         void saveConfig();
 
         void loop();
+        bool commandeDirecteEnAttente() {
+            const uint32_t changement = _zone.getLastChange();
+            return _modeVirtuel && estAssocie()
+                && changement > _zone.getLastEnvoi() && changement != _lastDirectChange;
+        }
         void begin(bool modeVirtuel = false);
         void publishMqtt();
 
