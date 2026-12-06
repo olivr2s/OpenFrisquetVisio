@@ -20,8 +20,15 @@ README_PATH = os.path.join(ROOT, "README.md")
 
 
 def generate_version():
-    # La CI fournit une version commune aux quatre compilations parallèles.
+    variant = env.GetProjectOption("custom_ofv_firmware_version", None)
     version = os.environ.get("OPENFRISQUETVISIO_VERSION")
+    if variant is not None:
+        if not re.fullmatch(r"[0-9]{2}\.[0-9]{2}\.[0-9]{2}\.[0-9]{4}-Z1FIX\.[1-9][0-9]*", variant):
+            raise ValueError("Version Z1FIX attendue au format AA.MM.JJ.HHmm-Z1FIX.N")
+        if version is not None and version != variant:
+            raise ValueError("La version CI doit correspondre à custom_ofv_firmware_version")
+        return variant
+    # Les autres environnements conservent les formats officiels.
     if version is not None:
         if not re.fullmatch(r"\d{2}\.\d{2}\.\d{2}(?:\.\d{4})?", version):
             raise ValueError("OPENFRISQUETVISIO_VERSION doit être au format AA.MM.JJ ou AA.MM.JJ.HHmm")
